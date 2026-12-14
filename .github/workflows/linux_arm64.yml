@@ -3,10 +3,10 @@ name: Build for Linux arm64
 on:
   workflow_dispatch:
     inputs:
-      sdk_tag:
-        description: "zhzhzhy/Flutter-SDK-ARM64 release tag"
+      flutter_version:
+        description: "Flutter stable version (must match pubspec)"
         required: false
-        default: "Flutter-SDK-2026-12-14"
+        default: "3.50.3"
       apply_patches:
         description: "Apply lib/scripts/patch.ps1 (Flutter SDK UI patches)"
         type: boolean
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 env:
-  SDK_TAG: ${{ github.event.inputs.sdk_tag || 'Flutter-SDK-2026-12-14' }}
+  FLUTTER_VERSION: ${{ github.event.inputs.flutter_version || '3.50.3' }}
 
 jobs:
   build:
@@ -51,16 +51,24 @@ jobs:
 
       - name: Install arm64 Flutter SDK
         run: |
-          wget -q "https://github.com/zhzhzhy/Flutter-SDK-ARM64/releases/download/${SDK_TAG}/Flutter-SDK-ARM64.zip" -O /tmp/flutter-sdk.zip
+          # Official SDK archives are x64-only, but the flutter bootstrap
+          # downloads the matching arm64 Dart SDK and engine artifacts once
+          # the bundled x64 cache is removed.
+          wget -q "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -O /tmp/flutter.tar.xz
           mkdir -p "$RUNNER_TEMP/sdk"
-          unzip -q /tmp/flutter-sdk.zip -d "$RUNNER_TEMP/sdk"
-          echo "FLUTTER_ROOT=$RUNNER_TEMP/sdk/flutter" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/sdk/flutter/bin" >> "$GITHUB_PATH"
-          export PATH="$RUNNER_TEMP/sdk/flutter/bin:$PATH"
+          tar xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP/sdk"
+          export FLUTTER_ROOT="$RUNNER_TEMP/sdk/flutter"
+          echo "FLUTTER_ROOT=$FLUTTER_ROOT" >> "$GITHUB_ENV"
+          echo "$FLUTTER_ROOT/bin" >> "$GITHUB_PATH"
+          export PATH="$FLUTTER_ROOT/bin:$PATH"
+          rm -rf "$FLUTTER_ROOT/bin/cache/dart-sdk" \
+                 "$FLUTTER_ROOT/bin/cache/artifacts/engine" \
+                 "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot" \
+                 "$FLUTTER_ROOT/bin/cache/flutter_tools.stamp"
           flutter config --enable-linux-desktop
-          # First run bootstraps the arm64 Dart SDK + engine artifacts from
-          # storage.googleapis.com, so this may take a few minutes.
+          # Bootstraps arm64 Dart SDK (263 MB) and the flutter tool snapshot.
           flutter --version
+          flutter precache --linux
 
       - name: Set and extract version
         run: pwsh -Command 'lib/scripts/build.ps1'
@@ -122,7 +130,7 @@ jobs:
           body: |
             Linux arm64 build (Y900 / aarch64, Arch Linux ARM).
 
-            - Flutter SDK: `${{ env.SDK_TAG }}` (community arm64 build)
+            - Flutter SDK: `${{ env.FLUTTER_VERSION }}` (official, arm64 bootstrap)
             - Hardware decode: VA-API (qcom Iris driver) via mpv
               `hwdec=vaapi-copy,auto`; AVC/HEVC are preferred.
           files: |
