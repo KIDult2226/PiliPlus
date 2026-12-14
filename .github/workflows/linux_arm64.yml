@@ -65,6 +65,7 @@ jobs:
                  "$FLUTTER_ROOT/bin/cache/artifacts/engine" \
                  "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot" \
                  "$FLUTTER_ROOT/bin/cache/flutter_tools.stamp"
+          rm -f "$FLUTTER_ROOT/bin/cache/engine-dart-sdk.stamp"
           flutter config --enable-linux-desktop
           # Bootstraps arm64 Dart SDK (263 MB) and the flutter tool snapshot.
           flutter --version
