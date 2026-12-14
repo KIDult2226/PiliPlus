@@ -56,6 +56,7 @@ jobs:
           unzip -q /tmp/flutter-sdk.zip -d "$RUNNER_TEMP/sdk"
           echo "FLUTTER_ROOT=$RUNNER_TEMP/sdk/flutter" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/sdk/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/sdk/flutter/bin:$PATH"
           flutter config --enable-linux-desktop
           # First run bootstraps the arm64 Dart SDK + engine artifacts from
           # storage.googleapis.com, so this may take a few minutes.
