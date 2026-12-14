@@ -849,6 +849,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final opt = {
       'video-sync': Pref.videoSync,
       if (Platform.isAndroid) 'ao': Pref.audioOutput,
+      // mpv's ytdl_hook LuaJIT thread crashes on arm64 Linux when the
+      // Flutter engine's libunwind symbols are interposed. PiliPlus only
+      // plays direct Bilibili streams, so yt-dlp is never needed.
+      if (Platform.isLinux) 'ytdl': 'no',
     };
     final autosync = Pref.autosync;
     if (autosync != '0') {
