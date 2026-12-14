@@ -236,25 +236,32 @@ switch ($platform.ToLower()) {
     default {}
 }
 
-try {
-    $MaterialUiDir = Get-ChildItem "$PubCacheDir/hosted/pub.dev" -Directory |
-        Where-Object { $_.Name -like "material_ui-*" } |
-        Select-Object -Last 1
+function Get-MaterialUiDirs {
+    @(Get-ChildItem "$PubCacheDir/hosted/pub.dev" -Directory |
+        Where-Object { $_.Name -like "material_ui-*" })
+}
 
-    if ($MaterialUiDir) {
-        Remove-Item -Path $MaterialUiDir.FullName -Recurse -Force
+$existing = Get-MaterialUiDirs
+Write-Host "material_ui candidates before pub get: $(@($existing | ForEach-Object Name) -join ', ')"
+
+try {
+    foreach ($dir in $existing) {
+        Remove-Item -Path $dir.FullName -Recurse -Force
     }
 } catch {
 }
 
 flutter pub get
 
-$MaterialUiDir = Get-ChildItem "$PubCacheDir/hosted/pub.dev" -Directory |
-    Where-Object { $_.Name -like "material_ui-*" } |
-    Select-Object -Last 1
+$candidates = Get-MaterialUiDirs
+Write-Host "material_ui candidates after pub get: $(@($candidates | ForEach-Object Name) -join ', ')"
+
+$MaterialUiDir = $candidates |
+    Where-Object { $_.Name -eq "material_ui-1.13.0" } |
+    Select-Object -First 1
 
 if (-not $MaterialUiDir) {
-    throw "material_ui package not found in pub cache"
+    throw "material_ui 1.13.0 not in pub cache (found: $(@($candidates | ForEach-Object Name) -join ', ')); lib/scripts/material patches require 1.13.0"
 }
 
 Write-Host "material_ui dir: $($MaterialUiDir.FullName)"
