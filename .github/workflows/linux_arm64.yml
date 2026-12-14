@@ -82,6 +82,23 @@ jobs:
         id: ver
         run: echo "version=$(awk '/^version:/ {print $2}' pubspec.yaml)" >> "$GITHUB_OUTPUT"
 
+      - name: Wrap launcher (libgcc preload)
+        run: |
+          set -euo pipefail
+          BUNDLE=build/linux/arm64/release/bundle
+          mv "$BUNDLE/piliplus" "$BUNDLE/piliplus.bin"
+          cat > "$BUNDLE/piliplus" <<'LAUNCHER'
+          #!/bin/sh
+          # mpv's LuaJIT resolves _Unwind_RaiseException to the Flutter
+          # engine's exported libunwind symbol; on arm64 that segfaults when
+          # a builtin mpv script raises a Lua error. Preload system libgcc.
+          LD_PRELOAD=/usr/lib/libgcc_s.so.1${LD_PRELOAD:+:$LD_PRELOAD}
+          export LD_PRELOAD
+          exec "$(dirname "$(readlink -f "$0")")/piliplus.bin" "$@"
+          LAUNCHER
+          chmod +x "$BUNDLE/piliplus"
+          ls -l "$BUNDLE/piliplus" "$BUNDLE/piliplus.bin"
+
       - name: Package tar.gz
         run: |
           V="${{ steps.ver.outputs.version }}"
