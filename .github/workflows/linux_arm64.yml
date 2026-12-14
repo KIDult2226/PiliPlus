@@ -7,10 +7,6 @@ on:
         description: "Flutter stable version (must match pubspec)"
         required: false
         default: "3.50.3"
-      apply_patches:
-        description: "Apply lib/scripts/patch.ps1 (Flutter SDK UI patches)"
-        type: boolean
-        default: false
   push:
     branches:
       - linux-arm64
@@ -74,13 +70,10 @@ jobs:
       - name: Set and extract version
         run: pwsh -Command 'lib/scripts/build.ps1'
 
-      - name: Apply SDK patches (optional)
-        if: ${{ github.event.inputs.apply_patches == 'true' }}
+      - name: Apply SDK patches
+        # PiliPlus relies on framework patches (text/textPainter APIs,
+        # MediaQuery.isTabletOf, …); without them compilation fails.
         run: pwsh -Command 'lib/scripts/patch.ps1 Linux'
-
-      - name: Resolve dependencies
-        if: ${{ github.event.inputs.apply_patches != 'true' }}
-        run: flutter pub get
 
       - name: Build Linux arm64
         run: flutter build linux --release --dart-define-from-file=pili_release.json --no-pub
