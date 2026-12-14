@@ -228,10 +228,15 @@ dependency_overrides:
       url: https://github.com/My-Responsitories/media-kit.git
       path: media_kit_native_event_loop
       ref: native
-  # media_kit_video is intentionally NOT overridden: the fork's Linux
-  # video_output.cc reuses Flutter's current EGL context from the platform
-  # thread (always EGL_NO_CONTEXT here) and falls back to S/W rendering.
-  # pub.dev 1.2.5 creates a GdkGLContext from the GTK window instead.
+  # Our fork keeps the fork's Dart/screen_brightness updates but restores
+  # upstream 1.2.5's Linux GdkGLContext video output (the fork's
+  # EGLImage-on-Flutter-context path fails on the platform thread and
+  # silently falls back to S/W rendering).
+  media_kit_video:
+    git:
+      url: https://github.com/KIDult2226/media-kit.git
+      path: media_kit_video
+      ref: linux-egl-fix
 
 dev_dependencies:
   flutter_test:
