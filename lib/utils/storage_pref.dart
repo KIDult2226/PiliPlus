@@ -248,6 +248,11 @@ abstract final class Pref {
     if (codecs is List) {
       return codecs.map((i) => VideoDecodeFormatType.values.byName(i)).toList();
     }
+    if (Platform.isLinux) {
+      // Y900 (qcom Iris VA-API): only AVC/HEVC reach the hardware decoder;
+      // ask for them so playback does not fall back to AV1 software decode.
+      return const <VideoDecodeFormatType>[.AVC, .HEVC];
+    }
     return const <VideoDecodeFormatType>[.AVC, .AV1];
   }
 
@@ -261,7 +266,11 @@ abstract final class Pref {
 
   static String get hardwareDecoding => _setting.get(
     SettingBoxKey.hardwareDecoding,
-    defaultValue: HwDecType.kHwdec,
+    // media_kit renders through libmpv; plain `auto` often stays on software
+    // there. Prefer VA-API copy (works with the qcom Iris driver), then auto.
+    defaultValue: Platform.isLinux
+        ? '${HwDecType.vaapiCopy.hwdec},${HwDecType.auto.hwdec}'
+        : HwDecType.kHwdec,
   );
 
   static String get videoSync =>
