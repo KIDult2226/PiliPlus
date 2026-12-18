@@ -1,3 +1,16 @@
+> [!IMPORTANT]
+> **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
+>
+> **通用 / Universal**
+> - Linux ARM64 build/packaging, hardware video output via media-kit EGL, touch brightness/volume gestures, native Wayland/XWayland launcher selection and GTK CSD/title-bar fixes.
+>
+> **Y900 / 8E (SM8750) 专用 / specific**
+> - Y900 ARM64 Arch / SM8750 build, VA-API and qcom-iris hardware decode, 3x touch UI, Y900 packaging and runtime validation; NPU/NPU OCR not part of PiliPlus.
+>
+> **Branch**: `linux-arm64` · **Release**: [`v2.2.1+5695-arm64`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1+5695-arm64) · Current release provides arm64 .deb and tar.gz; branch `linux-arm64` carries the fork changes.
+
+---
+
 <div align="center">
     <img width="200" height="200" src="assets/images/logo/logo.png">
 </div>
