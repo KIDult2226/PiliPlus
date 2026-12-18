@@ -11,6 +11,30 @@
 
 ---
 
+## 总览 / Overview
+
+![Y900 PiliPlus 4K HDR 播放](docs/assets/y900/overview.png)
+
+实机：Lenovo Y900 13"（TB522FU / SM8750）· Arch Linux ARM64 · niri + Dux Shell 2.0 · 3840×2560 @120Hz 3× HiDPI。
+
+### 一眼看懂有什么改变 / At a glance
+
+| 方面 | 上游原版 | Y900 / 本 fork |
+| --- | --- | --- |
+| 平台 / 打包 | 无 Linux ARM64 包 | ARM64 Arch 打包；默认纯 Wayland（`GDK_BACKEND=wayland`，XWayland 仅 `PILIPLUS_GDK_BACKEND=x11` opt-in） |
+| 视频硬解 | X11/软件路径 | 通过 media-kit 的 Wayland EGL/direct-context 路径 + VA-API/qcom-iris 硬解；保留 IRIS |
+| 触屏手势 | 默认 | 左右竖滑调亮度/音量、中间切全屏、双击播放/暂停、水平滑动快进/快退，3× 触摸 UI |
+| 标题栏 / CSD | — | GTK header bar/CSD 修复，Y900 3× 布局适配 |
+
+### GIF 演示 / Demos
+
+| 功能 | 演示 |
+| --- | --- |
+| 4K HDR 视频播放（媒体硬件解码路径） | ![PiliPlus playback](docs/assets/y900/demo-playback.gif) |
+| 亮度/音量滑动手势 + Dux OSD | ![PiliPlus touch gestures](docs/assets/y900/demo-gestures.gif) |
+
+---
+
 <div align="center">
     <img width="200" height="200" src="assets/images/logo/logo.png">
 </div>
