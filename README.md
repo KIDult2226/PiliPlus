@@ -2,7 +2,7 @@
 > **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
 >
 > **通用 / Universal**
-> - Linux ARM64 build/packaging, hardware video output via media-kit EGL, touch brightness/volume gestures, native Wayland/XWayland launcher selection and GTK CSD/title-bar fixes.
+> - Linux ARM64 build/packaging, native Wayland by default (GDK_BACKEND=wayland; XWayland only via opt-in PILIPLUS_GDK_BACKEND=x11), Wayland EGL/direct-context hardware video via media-kit, touch brightness/volume gestures and GTK CSD/title-bar fixes.
 >
 > **Y900 / 8E (SM8750) 专用 / specific**
 > - Y900 ARM64 Arch / SM8750 build, VA-API and qcom-iris hardware decode, 3x touch UI, Y900 packaging and runtime validation; NPU/NPU OCR not part of PiliPlus.
