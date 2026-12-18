@@ -94,15 +94,14 @@ jobs:
           # a builtin mpv script raises a Lua error. Preload system libgcc.
           LD_PRELOAD=/usr/lib/libgcc_s.so.1${LD_PRELOAD:+:$LD_PRELOAD}
           export LD_PRELOAD
-          # GdkGLContext H/W video output fails under Wayland GDK on niri;
-          # prefer XWayland when available (H/W rendering works there).
-          if [ -z "${GDK_BACKEND:-}" ]; then
-            for socket in /tmp/.X11-unix/X*; do
-              [ -S "$socket" ] || continue
-              export GDK_BACKEND=x11
-              export DISPLAY="${DISPLAY:-:${socket##*/X}}"
-              break
-            done
+          # Native Wayland is the default now: media_kit creates its isolated
+          # EGL context from GDK's native display (eglGetPlatformDisplay), so
+          # H/W video no longer depends on XWayland. Escape hatch:
+          # PILIPLUS_GDK_BACKEND=x11.
+          if [ -n "${PILIPLUS_GDK_BACKEND:-}" ]; then
+            export GDK_BACKEND="$PILIPLUS_GDK_BACKEND"
+          elif [ -z "${GDK_BACKEND:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+            export GDK_BACKEND=wayland
           fi
           exec "$(dirname "$(readlink -f "$0")")/piliplus.bin" "$@"
           LAUNCHER
