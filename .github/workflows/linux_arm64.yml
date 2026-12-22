@@ -1,0 +1,158 @@
+name: Build for Linux arm64
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: "Flutter stable version (must match pubspec)"
+        required: false
+        default: "3.50.3"
+  push:
+    branches:
+      - linux-arm64
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: ${{ github.event.inputs.flutter_version || '3.50.3' }}
+
+jobs:
+  build:
+    name: Release Linux arm64
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config unzip file rpm patchelf \
+            libgtk-3-dev liblzma-dev libstdc++-13-dev \
+            libayatana-appindicator3-dev libasound2-dev libmpv-dev \
+            webkit2gtk-4.1 libwebkit2gtk-4.1-dev libsecret-1-dev \
+            fonts-noto-cjk
+
+      - name: Install PowerShell
+        run: |
+          wget -q https://github.com/PowerShell/PowerShell/releases/download/v7.4.12/powershell-7.4.12-linux-arm64.tar.gz -O /tmp/pwsh.tar.gz
+          sudo mkdir -p /opt/powershell
+          sudo tar xf /tmp/pwsh.tar.gz -C /opt/powershell
+          sudo ln -sf /opt/powershell/pwsh /usr/local/bin/pwsh
+          pwsh -NoLogo -Command '$PSVersionTable.PSVersion.ToString()'
+
+      - name: Install arm64 Flutter SDK
+        run: |
+          # Official SDK archives are x64-only, but the flutter bootstrap
+          # downloads the matching arm64 Dart SDK and engine artifacts once
+          # the bundled x64 cache is removed.
+          wget -q "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" -O /tmp/flutter.tar.xz
+          mkdir -p "$RUNNER_TEMP/sdk"
+          tar xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP/sdk"
+          export FLUTTER_ROOT="$RUNNER_TEMP/sdk/flutter"
+          echo "FLUTTER_ROOT=$FLUTTER_ROOT" >> "$GITHUB_ENV"
+          echo "$FLUTTER_ROOT/bin" >> "$GITHUB_PATH"
+          export PATH="$FLUTTER_ROOT/bin:$PATH"
+          rm -rf "$FLUTTER_ROOT/bin/cache/dart-sdk" \
+                 "$FLUTTER_ROOT/bin/cache/artifacts/engine" \
+                 "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot" \
+                 "$FLUTTER_ROOT/bin/cache/flutter_tools.stamp"
+          rm -f "$FLUTTER_ROOT/bin/cache/engine-dart-sdk.stamp"
+          flutter config --enable-linux-desktop
+          # Bootstraps arm64 Dart SDK (263 MB) and the flutter tool snapshot.
+          flutter --version
+          flutter precache --linux
+
+      - name: Set and extract version
+        run: pwsh -Command 'lib/scripts/build.ps1'
+
+      - name: Apply SDK patches
+        # PiliPlus relies on framework patches (text/textPainter APIs,
+        # MediaQuery.isTabletOf, …); without them compilation fails.
+        run: pwsh -Command 'lib/scripts/patch.ps1 Linux'
+
+      - name: Build Linux arm64
+        run: flutter build linux --release --dart-define-from-file=pili_release.json --no-pub
+
+      - name: Read version
+        id: ver
+        run: echo "version=$(awk '/^version:/ {print $2}' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+
+      - name: Wrap launcher (libgcc preload)
+        run: |
+          set -euo pipefail
+          BUNDLE=build/linux/arm64/release/bundle
+          mv "$BUNDLE/piliplus" "$BUNDLE/piliplus.bin"
+          cat > "$BUNDLE/piliplus" <<'LAUNCHER'
+          #!/bin/sh
+          # mpv's LuaJIT resolves _Unwind_RaiseException to the Flutter
+          # engine's exported libunwind symbol; on arm64 that segfaults when
+          # a builtin mpv script raises a Lua error. Preload system libgcc.
+          LD_PRELOAD=/usr/lib/libgcc_s.so.1${LD_PRELOAD:+:$LD_PRELOAD}
+          export LD_PRELOAD
+          # Native Wayland is the default now: media_kit creates its isolated
+          # EGL context from GDK's native display (eglGetPlatformDisplay), so
+          # H/W video no longer depends on XWayland. Escape hatch:
+          # PILIPLUS_GDK_BACKEND=x11.
+          if [ -n "${PILIPLUS_GDK_BACKEND:-}" ]; then
+            export GDK_BACKEND="$PILIPLUS_GDK_BACKEND"
+          elif [ -z "${GDK_BACKEND:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+            export GDK_BACKEND=wayland
+          fi
+          exec "$(dirname "$(readlink -f "$0")")/piliplus.bin" "$@"
+          LAUNCHER
+          chmod +x "$BUNDLE/piliplus"
+          ls -l "$BUNDLE/piliplus" "$BUNDLE/piliplus.bin"
+
+      - name: Package tar.gz
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          tar -zcf "PiliPlus_linux_${V}_arm64.tar.gz" -C build/linux/arm64/release/bundle .
+          ls -lh "PiliPlus_linux_${V}_arm64.tar.gz"
+
+      - name: Package deb
+        run: |
+          set -euo pipefail
+          V="${{ steps.ver.outputs.version }}"
+          PKG="PiliPlus_linux_${V}_arm64"
+          rm -rf "$PKG"
+          mkdir -p "$PKG/opt/PiliPlus" "$PKG/usr/share/applications" \
+                   "$PKG/usr/share/icons/hicolor/512x512/apps"
+          cp -a build/linux/arm64/release/bundle/. "$PKG/opt/PiliPlus/"
+          cp -a assets/linux/DEBIAN "$PKG/DEBIAN"
+          cp assets/linux/com.example.piliplus.desktop "$PKG/usr/share/applications/"
+          cp assets/images/logo/logo.png "$PKG/usr/share/icons/hicolor/512x512/apps/piliplus.png"
+          sed -i 's/^Architecture: .*/Architecture: arm64/' "$PKG/DEBIAN/control"
+          sed -i "s/version_need_change/${V}/g" "$PKG/DEBIAN/control"
+          SIZE_KB=$(du -sk --apparent-size "$PKG/opt" | awk '{print $1}')
+          sed -i "s/size_need_change/${SIZE_KB}/g" "$PKG/DEBIAN/control"
+          chmod 0755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/postrm" "$PKG/DEBIAN/prerm"
+          dpkg-deb --build --root-owner-group "$PKG"
+          ls -lh "PiliPlus_linux_${V}_arm64.deb"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-arm64
+          path: |
+            PiliPlus_linux_*_arm64.tar.gz
+            PiliPlus_linux_*_arm64.deb
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}-arm64
+          name: PiliPlus v${{ steps.ver.outputs.version }} Linux ARM64
+          body: |
+            Linux arm64 build (Y900 / aarch64, Arch Linux ARM).
+
+            - Flutter SDK: `${{ env.FLUTTER_VERSION }}` (official, arm64 bootstrap)
+            - Hardware decode: VA-API (qcom Iris driver) via mpv
+              `hwdec=vaapi-copy,auto`; AVC/HEVC are preferred.
+          files: |
+            PiliPlus_linux_*_arm64.tar.gz
+            PiliPlus_linux_*_arm64.deb

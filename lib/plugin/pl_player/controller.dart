@@ -849,6 +849,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final opt = {
       'video-sync': Pref.videoSync,
       if (Platform.isAndroid) 'ao': Pref.audioOutput,
+      // mpv's LuaJIT scripts (stats.lua, ytdl_hook.lua, …) crash on arm64
+      // Linux: their _Unwind_RaiseException resolves to the Flutter engine's
+      // exported libunwind symbol and segfaults on any Lua error. media_kit
+      // draws its own UI, so no mpv scripts are needed.
+      if (Platform.isLinux) 'load-scripts': 'no',
+      if (Platform.isLinux) 'ytdl': 'no',
     };
     final autosync = Pref.autosync;
     if (autosync != '0') {

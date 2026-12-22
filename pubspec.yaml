@@ -20,8 +20,11 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 2.2.1+1
 
 environment:
-  sdk: ">=3.14.0"
-  flutter: 3.50.3
+  # Community arm64 Flutter SDK tracks Flutter master and ships
+  # pre-release versions (Flutter 3.52.0-0.1.pre / Dart 3.15.0-x.dev),
+  # so the lower bounds must include pre-releases.
+  sdk: ">=3.14.0-0"
+  flutter: ">=3.50.3-0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -132,7 +135,9 @@ dependencies:
     git:
       url: https://github.com/bggRGjQaUbCoE/material_design_icons_flutter.git
       ref: const
-  material_ui: ^1.0.0
+  # Pinned: lib/scripts/material/*.patch is written for 1.14.0; upstream
+  # loading indicator and MaterialShapes APIs require 1.14.0 too.
+  material_ui: 1.14.0
   media_kit: 1.1.11
   media_kit_libs_video: 1.0.5
   media_kit_video: 1.2.5
@@ -223,11 +228,15 @@ dependency_overrides:
       url: https://github.com/My-Responsitories/media-kit.git
       path: media_kit_native_event_loop
       ref: native
+  # Our fork keeps the fork's Dart/screen_brightness updates but restores
+  # upstream 1.2.5's Linux GdkGLContext video output (the fork's
+  # EGLImage-on-Flutter-context path fails on the platform thread and
+  # silently falls back to S/W rendering).
   media_kit_video:
     git:
-      url: https://github.com/bggRGjQaUbCoE/media-kit.git
+      url: https://github.com/KIDult2226/media-kit.git
       path: media_kit_video
-      ref: native
+      ref: linux-egl-fix
 
 dev_dependencies:
   flutter_test:

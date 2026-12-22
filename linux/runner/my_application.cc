@@ -37,40 +37,28 @@ static void my_application_activate(GApplication *application) {
   GtkWindow *window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
-  // Use a header bar when running in GNOME as this is the common style used
-  // by applications and is the setup most users will be using (e.g. Ubuntu
-  // desktop).
-  // If running on X and not using GNOME then just use a traditional title bar
-  // in case the window manager does more exotic layout, e.g. tiling.
-  // If running on Wayland assume the header bar will work (may need changing
-  // if future cases occur).
-
-  const gboolean use_header_bar = [window]() -> gboolean {
-    if (g_file_test(g_build_filename(g_get_user_data_dir(),
-                                     "com.example.piliplus", "use_ssd", NULL),
-                    G_FILE_TEST_EXISTS))
+  // Use the native GTK header bar (client-side decorations) on both Wayland
+  // and X11.  The previous logic disabled it on X11 unless the window manager
+  // was GNOME Shell, and also whenever the `use_ssd` marker existed, which
+  // left niri / XWayland windows without a usable GTK title bar.
+  // Set PILIPLUS_CSD=0 to opt into server-side decorations instead.
+  const gboolean use_header_bar = []() -> gboolean {
+    const gchar* csd = g_getenv("PILIPLUS_CSD");
+    if (csd != nullptr && g_strcmp0(csd, "0") == 0) {
       return FALSE;
-
-#ifdef GDK_WINDOWING_X11
-    GdkScreen *screen = gtk_window_get_screen(window);
-    if (GDK_IS_X11_SCREEN(screen)) {
-      const gchar *wm_name = gdk_x11_screen_get_window_manager_name(screen);
-      if (g_strcmp0(wm_name, "GNOME Shell") != 0) {
-        return FALSE;
-      }
     }
-#endif
     return TRUE;
   }();
 
   if (use_header_bar) {
-    GtkHeaderBar *header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
+    GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "piliplus");
+    gtk_header_bar_set_title(header_bar, "PiliPlus");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
+    gtk_window_set_title(window, "PiliPlus");
   } else {
-    gtk_window_set_title(window, "piliplus");
+    gtk_window_set_title(window, "PiliPlus");
   }
 
   gtk_window_set_default_size(window, 1280, 720);
