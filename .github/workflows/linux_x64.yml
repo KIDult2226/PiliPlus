@@ -1,4 +1,6 @@
 name: Build for Linux x64
+permissions:
+  contents: write
 
 on:
   workflow_call:
@@ -235,17 +237,19 @@ jobs:
           printf "完成: PiliPlus_linux_%s_amd64.AppImage\n" "${{ env.version }}"
         shell: bash
 
-      - name: Release
+      - name: Upload to existing release
         if: ${{ github.event.inputs.tag != '' }}
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ github.event.inputs.tag }}
-          name: ${{ github.event.inputs.tag }}
-          files: |
-            PiliPlus_linux_*.tar.gz
-            PiliPlus_linux_*.deb
-            PiliPlus_linux_*.rpm
-            PiliPlus_linux_*.AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(PiliPlus_linux_*.tar.gz PiliPlus_linux_*.deb PiliPlus_linux_*.rpm PiliPlus_linux_*.AppImage)
+          [[ ${#files[@]} -gt 0 ]] || { echo "nothing to upload" >&2; exit 1; }
+          ls -lh "${files[@]}"
+          gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+        shell: bash
 
       - name: Upload linux targz package
         uses: actions/upload-artifact@v7
