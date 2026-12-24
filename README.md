@@ -7,7 +7,7 @@
 > **Y900 / 8E (SM8750) 专用 / specific**
 > - Y900 ARM64 Arch / SM8750 build, VA-API and qcom-iris hardware decode, 3x touch UI, Y900 packaging and runtime validation; x86_64 packages are also provided; NPU/NPU OCR not part of PiliPlus.
 >
-> **Branch**: `main` (`71bf9cbfa1`; `linux-arm64` merged) · **Release**: [`v2.2.1+5705-arm64`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1%2B5705-arm64) (tag keeps the historical suffix; release title is “Linux x86_64 + ARM64”, with 4 amd64 assets—AppImage/deb/rpm/tar.gz—and 2 arm64 assets—deb/tar.gz).
+> **Branch**: `main` (`71bf9cbfa1`; `linux-arm64` merged) · **Release**: [`v2.2.1+5705`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1%2B5705) (release title is “Linux x86_64 + ARM64”, with 4 amd64 assets—AppImage/deb/rpm/tar.gz—and 2 arm64 assets—deb/tar.gz).
 
 ---
 
