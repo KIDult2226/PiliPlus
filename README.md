@@ -2,12 +2,12 @@
 > **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
 >
 > **通用 / Universal**
-> - Linux ARM64 build/packaging, native Wayland by default (GDK_BACKEND=wayland; XWayland only via opt-in PILIPLUS_GDK_BACKEND=x11), Wayland EGL/direct-context hardware video via media-kit, touch brightness/volume gestures and GTK CSD/title-bar fixes.
+> - Linux x86_64 and ARM64 build/packaging, native Wayland by default (`GDK_BACKEND=wayland`; XWayland only via opt-in `PILIPLUS_GDK_BACKEND=x11`), Wayland EGL/direct-context hardware video via media-kit, touch brightness/volume gestures and GTK CSD/title-bar fixes.
 >
 > **Y900 / 8E (SM8750) 专用 / specific**
-> - Y900 ARM64 Arch / SM8750 build, VA-API and qcom-iris hardware decode, 3x touch UI, Y900 packaging and runtime validation; NPU/NPU OCR not part of PiliPlus.
+> - Y900 ARM64 Arch / SM8750 build, VA-API and qcom-iris hardware decode, 3x touch UI, Y900 packaging and runtime validation; x86_64 packages are also provided; NPU/NPU OCR not part of PiliPlus.
 >
-> **Branch**: `linux-arm64` · **Release**: [`v2.2.1+5695-arm64`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1+5695-arm64) · Current release provides arm64 .deb and tar.gz; branch `linux-arm64` carries the fork changes.
+> **Branch**: `main` (`71bf9cbfa1`; `linux-arm64` merged) · **Release**: [`v2.2.1+5705-arm64`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1%2B5705-arm64) (tag keeps the historical suffix; release title is “Linux x86_64 + ARM64”, with 4 amd64 assets—AppImage/deb/rpm/tar.gz—and 2 arm64 assets—deb/tar.gz).
 
 ---
 
@@ -21,7 +21,7 @@
 
 | 方面 | 上游原版 | Y900 / 本 fork |
 | --- | --- | --- |
-| 平台 / 打包 | 无 Linux ARM64 包 | ARM64 Arch 打包；默认纯 Wayland（`GDK_BACKEND=wayland`，XWayland 仅 `PILIPLUS_GDK_BACKEND=x11` opt-in） |
+| 平台 / 打包 | 无 Linux ARM64/x86_64 包 | ARM64 + x86_64 Arch 打包；默认纯 Wayland（`GDK_BACKEND=wayland`，XWayland 仅 `PILIPLUS_GDK_BACKEND=x11` opt-in） |
 | 视频硬解 | X11/软件路径 | 通过 media-kit 的 Wayland EGL/direct-context 路径 + VA-API/qcom-iris 硬解；保留 IRIS |
 | 触屏手势 | 默认 | 左右竖滑调亮度/音量、中间切全屏、双击播放/暂停、水平滑动快进/快退，3× 触摸 UI |
 | 标题栏 / CSD | — | GTK header bar/CSD 修复，Y900 3× 布局适配 |
