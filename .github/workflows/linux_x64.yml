@@ -9,6 +9,17 @@ on:
         default: ""
         type: string
   workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Git ref/commit to build (defaults to this workflow ref)"
+        required: false
+        default: ""
+        type: string
+      tag:
+        description: "Optional existing release tag for x64 assets"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   build-linux-app:
@@ -18,19 +29,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.inputs.target_ref || github.sha }}
           fetch-depth: 0
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev webkit2gtk-4.1 libasound2-dev libmpv-dev elfutils
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config unzip file rpm patchelf \
+            libgtk-3-dev liblzma-dev libstdc++-13-dev \
+            libayatana-appindicator3-dev libasound2-dev libmpv-dev \
+            webkit2gtk-4.1 libwebkit2gtk-4.1-dev libsecret-1-dev \
+            fonts-noto-cjk
         shell: bash
 
       - name: Setup flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version-file: pubspec.yaml
+          flutter-version: 3.50.3
           cache: true
 
       - name: Set and Extract version
