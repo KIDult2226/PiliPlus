@@ -146,6 +146,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}-arm64
+          target_commitish: ${{ github.sha }}
           name: PiliPlus v${{ steps.ver.outputs.version }} Linux ARM64
           body: |
             Linux arm64 build (Y900 / aarch64, Arch Linux ARM).
