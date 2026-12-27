@@ -43,6 +43,7 @@ import 'package:PiliPlus/plugin/pl_player/models/double_tap_type.dart';
 import 'package:PiliPlus/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:PiliPlus/plugin/pl_player/models/gesture_type.dart';
 import 'package:PiliPlus/plugin/pl_player/models/video_fit_type.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/dux_brightness.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/bottom_control.dart';
@@ -136,6 +137,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   final RxDouble _brightnessValue = 0.0.obs;
   final RxBool _brightnessIndicator = false.obs;
   Timer? _brightnessTimer;
+
+  DuxBrightnessGesture? _duxBrightness;
 
   late FullScreenMode mode;
 
@@ -242,6 +245,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _transformationController = TransformationController();
 
     videoController = plPlayerController.videoController!;
+
+    if (PlatformUtils.isDesktop &&
+        Platform.isLinux &&
+        Directory('/sys/class/backlight/ktz8866-backlight').existsSync() &&
+        File('/usr/bin/dms').existsSync()) {
+      _duxBrightness = DuxBrightnessGesture();
+    }
 
     if (PlatformUtils.isMobile) {
       Future.microtask(() {
@@ -370,6 +380,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _doubleTapGestureRecognizer.dispose();
     _scaleGestureRecognizer.dispose();
     _brightnessListener?.cancel();
+    _duxBrightness?.dispose();
     _resetSubPaddingIfNeeded();
     _controlsListener?.cancel();
     _transformationController.dispose();
@@ -928,6 +939,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onPanStart(ScaleStartDetails details) {
+    if (_gestureType == .left) {
+      _duxBrightness?.endGesture();
+    }
     _gestureType = null;
     _initialFocalPoint = details.localFocalPoint;
   }
@@ -983,6 +997,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   void _setBrightnessGesture() {
     _brightnessLevel = maxHeight * 3;
     _gestureType = .left;
+    _duxBrightness?.beginGesture();
   }
 
   void _setVolumeGesture() {
@@ -1017,7 +1032,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             return;
           }
           // 左边区域
-          if (PlatformUtils.isDesktop) {
+          if (PlatformUtils.isDesktop && _duxBrightness == null) {
             _setVolumeGesture();
           } else {
             _setBrightnessGesture();
@@ -1082,12 +1097,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _onHorizontalDragUpdate(delta.dx);
     } else if (_gestureType == .left) {
       // 左边区域 👈
-      final double brightness =
-          (_brightnessValue.value - delta.dy / _brightnessLevel).clamp(
-            0.0,
-            1.0,
-          );
-      setBrightness(brightness);
+      final dux = _duxBrightness;
+      if (dux != null) {
+        dux.dragBy(-delta.dy / _brightnessLevel);
+      } else {
+        final double brightness =
+            (_brightnessValue.value - delta.dy / _brightnessLevel).clamp(
+              0.0,
+              1.0,
+            );
+        setBrightness(brightness);
+      }
     } else if (_gestureType == .center) {
       // 全屏
       const double threshold = 2.5; // 滑动阈值
@@ -1131,6 +1151,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   void _onPanEnd(ScaleEndDetails details) {
     if (_gestureType == .horizontal) {
       _onHorizontalDragEnd();
+    }
+    if (_gestureType == .left) {
+      _duxBrightness?.endGesture();
     }
     _initialFocalPoint = null;
     _gestureType = null;
@@ -1341,6 +1364,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   void _onPointerPanZoomEnd(PointerPanZoomEndEvent event) {
     if (_gestureType == .horizontal) {
       _onHorizontalDragEnd();
+    }
+    if (_gestureType == .left) {
+      _duxBrightness?.endGesture();
     }
     _gestureType = null;
   }
