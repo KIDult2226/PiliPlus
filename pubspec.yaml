@@ -17,14 +17,12 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
 # update when release
-version: 2.2.1+1
+version: 2.2.2+1
 
 environment:
-  # Community arm64 Flutter SDK tracks Flutter master and ships
-  # pre-release versions (Flutter 3.52.0-0.1.pre / Dart 3.15.0-x.dev),
-  # so the lower bounds must include pre-releases.
+  # Allow pre-release Flutter/Dart lower bounds for arm64 SDK bootstrap.
   sdk: ">=3.14.0-0"
-  flutter: ">=3.50.3-0"
+  flutter: ">=3.50.4-0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -62,8 +60,8 @@ dependencies:
       ref: develop
   canvas_danmaku:
     git:
-      url: https://github.com/bggRGjQaUbCoE/canvas_danmaku.git
-      ref: main
+      url: https://github.com/KIDult2226/canvas_danmaku.git
+      ref: 3229764ba0e884741b1f5778a043a26ef787b582
   catcher_2:
     git:
       url: https://github.com/My-Responsitories/catcher_2.git
@@ -109,7 +107,7 @@ dependencies:
     git:
       url: https://github.com/bggRGjQaUbCoE/flutter_sortable_wrap.git
       ref: master
-  flutter_staggered_grid_view: ^0.8.0
+  flutter_staggered_grid_view: ^0.9.0
   flutter_svg: ^2.0.14
   flutter_volume_controller: ^2.0.0
   font_awesome_flutter:

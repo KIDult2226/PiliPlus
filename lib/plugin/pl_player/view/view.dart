@@ -11,6 +11,7 @@ import 'package:PiliPlus/common/widgets/disabled_icon.dart';
 import 'package:PiliPlus/common/widgets/gesture/immediate_tap_gesture_recognizer.dart';
 import 'package:PiliPlus/common/widgets/gesture/mouse_interactive_viewer.dart';
 import 'package:PiliPlus/common/widgets/gesture/player_gesture_recognizer.dart';
+import 'package:PiliPlus/common/widgets/gesture/two_finger_double_tap_gesture_recognizer.dart';
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/pair.dart';
@@ -42,6 +43,7 @@ import 'package:PiliPlus/plugin/pl_player/models/double_tap_type.dart';
 import 'package:PiliPlus/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:PiliPlus/plugin/pl_player/models/gesture_type.dart';
 import 'package:PiliPlus/plugin/pl_player/models/video_fit_type.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/dux_brightness.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/bottom_control.dart';
@@ -135,6 +137,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   final RxDouble _brightnessValue = 0.0.obs;
   final RxBool _brightnessIndicator = false.obs;
   Timer? _brightnessTimer;
+
+  DuxBrightnessGesture? _duxBrightness;
 
   late FullScreenMode mode;
 
@@ -242,6 +246,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
     videoController = plPlayerController.videoController!;
 
+    if (PlatformUtils.isDesktop &&
+        Platform.isLinux &&
+        Directory('/sys/class/backlight/ktz8866-backlight').existsSync() &&
+        File('/usr/bin/dms').existsSync()) {
+      _duxBrightness = DuxBrightnessGesture();
+    }
+
     if (PlatformUtils.isMobile) {
       Future.microtask(() {
         try {
@@ -293,8 +304,16 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _tapGestureRecognizer = ImmediateTapGestureRecognizer(onTapUp: _onTapUp);
     }
 
+    if (plPlayerController.enableTwoFingerDoubleTapDm) {
+      _twoFingerDoubleTapRecognizer = TwoFingerDoubleTapGestureRecognizer(
+        debugOwner: this,
+        onTwoFingerDoubleTap: _onTwoFingerDoubleTap,
+      );
+    }
+
     _doubleTapGestureRecognizer = DoubleTapGestureRecognizer()
-      ..onDoubleTapDown = _onDoubleTapDown;
+      ..onDoubleTapDown = PlatformUtils.isMobile ? _onDoubleTapDown : null
+      ..onDoubleTapUp = PlatformUtils.isMobile ? null : _onDoubleTapDown;
 
     _scaleGestureRecognizer = PlayerScaleGestureRecognizer(
       debugOwner: this,
@@ -356,10 +375,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     removeObserverMobile(this);
     _danmakuListener?.cancel();
     _tapGestureRecognizer.dispose();
+    _twoFingerDoubleTapRecognizer?.dispose();
     _longPressRecognizer?.dispose();
     _doubleTapGestureRecognizer.dispose();
     _scaleGestureRecognizer.dispose();
     _brightnessListener?.cancel();
+    _duxBrightness?.dispose();
     _resetSubPaddingIfNeeded();
     _controlsListener?.cancel();
     _transformationController.dispose();
@@ -888,6 +909,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onPanStart(ScaleStartDetails details) {
+    if (_gestureType == .left) {
+      _duxBrightness?.endGesture();
+    }
     _gestureType = null;
     _initialFocalPoint = details.localFocalPoint;
   }
@@ -943,6 +967,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   void _setBrightnessGesture() {
     _brightnessLevel = maxHeight * 3;
     _gestureType = .left;
+    _duxBrightness?.beginGesture();
   }
 
   void _setVolumeGesture() {
@@ -977,7 +1002,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             return;
           }
           // 左边区域
-          if (PlatformUtils.isDesktop) {
+          if (PlatformUtils.isDesktop && _duxBrightness == null) {
             _setVolumeGesture();
           } else {
             _setBrightnessGesture();
@@ -1042,12 +1067,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _onHorizontalDragUpdate(delta.dx);
     } else if (_gestureType == .left) {
       // 左边区域 👈
-      final double brightness =
-          (_brightnessValue.value - delta.dy / _brightnessLevel).clamp(
-            0.0,
-            1.0,
-          );
-      setBrightness(brightness);
+      final dux = _duxBrightness;
+      if (dux != null) {
+        dux.dragBy(-delta.dy / _brightnessLevel);
+      } else {
+        final double brightness =
+            (_brightnessValue.value - delta.dy / _brightnessLevel).clamp(
+              0.0,
+              1.0,
+            );
+        setBrightness(brightness);
+      }
     } else if (_gestureType == .center) {
       // 全屏
       const double threshold = 2.5; // 滑动阈值
@@ -1091,6 +1121,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   void _onPanEnd(ScaleEndDetails details) {
     if (_gestureType == .horizontal) {
       _onHorizontalDragEnd();
+    }
+    if (_gestureType == .left) {
+      _duxBrightness?.endGesture();
     }
     _initialFocalPoint = null;
     _gestureType = null;
@@ -1160,6 +1193,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
   }
 
+  void _onTwoFingerDoubleTap() {
+    plPlayerController.toggleDanmaku();
+  }
+
   LongPressGestureRecognizer? _longPressRecognizer;
   LongPressGestureRecognizer get longPressRecognizer => _longPressRecognizer ??=
       LongPressGestureRecognizer(
@@ -1173,6 +1210,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         ..onLongPressCancel = (() =>
             plPlayerController.setLongPressStatus(false));
   late final ImmediateTapGestureRecognizer _tapGestureRecognizer;
+  TwoFingerDoubleTapGestureRecognizer? _twoFingerDoubleTapRecognizer;
   late final DoubleTapGestureRecognizer _doubleTapGestureRecognizer;
   late final PlayerScaleGestureRecognizer _scaleGestureRecognizer;
 
@@ -1213,6 +1251,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           _doubleTapGestureRecognizer.addPointer(event);
           longPressRecognizer.addPointer(event);
         }
+        _twoFingerDoubleTapRecognizer?.addPointer(event);
         _scaleGestureRecognizer
           ..isPosAllowed = _isPositionAllowed(event.localPosition)
           ..addPointer(event);
@@ -1293,6 +1332,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   void _onPointerPanZoomEnd(PointerPanZoomEndEvent event) {
     if (_gestureType == .horizontal) {
       _onHorizontalDragEnd();
+    }
+    if (_gestureType == .left) {
+      _duxBrightness?.endGesture();
     }
     _gestureType = null;
   }
