@@ -2,12 +2,12 @@
 > **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
 >
 > **通用 / Universal**
-> - Linux x86_64 and ARM64 build/packaging, native Wayland by default (`GDK_BACKEND=wayland`; XWayland only via opt-in `PILIPLUS_GDK_BACKEND=x11`), Wayland EGL/direct-context hardware video via media-kit, touch brightness/volume gestures and GTK CSD/title-bar fixes.
+> - Linux x86_64 and ARM64 build/packaging, native Wayland by default (`GDK_BACKEND=wayland`; XWayland only via opt-in `PILIPLUS_GDK_BACKEND=x11`), Wayland EGL/direct-context hardware video via media-kit, 60fps independent danmaku clock with single clipped painter and sprite cache, touch brightness/volume gestures and GTK CSD/title-bar fixes.
 >
 > **Y900 / 8E (SM8750) 专用 / specific**
 > - Y900 ARM64 Arch / SM8750 build, VA-API and qcom-iris hardware decode, 3x touch UI, Y900 packaging and runtime validation; x86_64 packages are also provided; NPU/NPU OCR not part of PiliPlus.
 >
-> **Branch**: `main` (`71bf9cbfa1`; `linux-arm64` merged) · **Release**: [`v2.2.1+5705`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1%2B5705) (release title is “Linux x86_64 + ARM64”, with 4 amd64 assets—AppImage/deb/rpm/tar.gz—and 2 arm64 assets—deb/tar.gz).
+> **Branch**: `main` (upstream 2.2.2 `23e104b11` + Y900 fork changes) · **Release**: [`v2.2.2+5824-arm64`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.2%2B5824-arm64) (ARM64 `.deb`/`.tar.gz` with native Wayland/EGL VA-API and 60fps danmaku; earlier [`v2.2.1+5705`](https://github.com/KIDult2226/PiliPlus/releases/tag/v2.2.1%2B5705) also includes x86_64 assets).
 
 ---
 
