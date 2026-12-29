@@ -61,7 +61,7 @@ dependencies:
   canvas_danmaku:
     git:
       url: https://github.com/KIDult2226/canvas_danmaku.git
-      ref: 3229764ba0e884741b1f5778a043a26ef787b582
+      ref: 33964f3d8db4d213651d70fc1aa8bed25cdd0de9
   catcher_2:
     git:
       url: https://github.com/My-Responsitories/catcher_2.git
