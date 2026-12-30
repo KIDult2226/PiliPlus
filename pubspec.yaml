@@ -234,7 +234,7 @@ dependency_overrides:
     git:
       url: https://github.com/KIDult2226/media-kit.git
       path: media_kit_video
-      ref: linux-egl-fix
+      ref: main
 
 dev_dependencies:
   flutter_test:
